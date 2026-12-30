@@ -57,7 +57,7 @@ class GameView(BaseView):
 
         self.speed_hud = TextOutlined(
             "",
-            self.window.width * 0.25,
+            self.window.width * 0.2,
             self.window.height * 0.1,
             font_size=20,  # TODO: рассчитать от размера окна
             font_name=self.fonts[config.FONT_SCORE],
@@ -66,7 +66,7 @@ class GameView(BaseView):
 
         self.ignition_hud = TextOutlined(
             "",
-            self.window.width * 0.5,
+            self.window.width * 0.4,
             self.window.height * 0.1,
             font_size=20,  # TODO: рассчитать от размера окна
             font_name=self.fonts[config.FONT_SCORE],
@@ -75,12 +75,21 @@ class GameView(BaseView):
 
         self.gear_hud = TextOutlined(
             "",
-            self.window.width * 0.75,
+            self.window.width * 0.6,
             self.window.height * 0.1,
             font_size=20,  # TODO: рассчитать от размера окна
             font_name=self.fonts[config.FONT_SCORE],
         )
         self.text_objects.append(self.gear_hud)
+
+        self.engine_rpm_hud = TextOutlined(
+            "",
+            self.window.width * 0.8,
+            self.window.height * 0.1,
+            font_size=20,  # TODO: рассчитать от размера окна
+            font_name=self.fonts[config.FONT_SCORE],
+        )
+        self.text_objects.append(self.engine_rpm_hud)
 
         self.is_debug = False
         self.camera_player = arcade.Camera2D()
@@ -136,6 +145,14 @@ class GameView(BaseView):
 
         if symbol == arcade.key.KEY_1:
             self.game.player.gear = 1
+        if symbol == arcade.key.KEY_2:
+            self.game.player.gear = 2
+        if symbol == arcade.key.KEY_3:
+            self.game.player.gear = 3
+        if symbol == arcade.key.KEY_4:
+            self.game.player.gear = 4
+        if symbol == arcade.key.KEY_5:
+            self.game.player.gear = 5
         if symbol == arcade.key.R:
             self.game.player.gear = -1
         if symbol == arcade.key.N:
@@ -164,14 +181,19 @@ class GameView(BaseView):
 
         self.update_camera()
 
-        self.fps_hud.text = f"FPS: {round(arcade.get_fps(config.FPS), 2)}"
-        self.speed_hud.text = f"скорость: {round(self.game.player.motion_speed)}"
-        self.ignition_hud.text = f"зажигание: {self.game.player.is_ignition}"
-        self.gear_hud.text = f"передача: {self.game.player.gear}"
+        self._update_hud()
 
         for event in self.game.events:
             if event.event_type == "catch":
                 self.sound_manager.play_sound("catch")
+
+    def _update_hud(self) -> None:
+        """Обновляет пользовательский интерфейс."""
+        self.fps_hud.text = f"FPS: {round(arcade.get_fps(config.FPS), 2)}"
+        self.speed_hud.text = f"скорость: {round(self.game.player.motion_speed)}"
+        self.ignition_hud.text = f"зажигание: {self.game.player.is_ignition}"
+        self.gear_hud.text = f"передача: {self.game.player.gear}"
+        self.engine_rpm_hud.text = f"об/м: {self.game.player.engine_rpm}"
 
     def update_camera(self) -> None:
         """Камера игрока следует за игрком.

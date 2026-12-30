@@ -29,12 +29,24 @@ class Car(BaseSprite):
         self.is_ignition = False
         self.is_acceleration = False
         self.is_brake = False
-        self.gear = 0  # N - нейтраль, R - задний, 1 - передний
+        self.gear = 0  # 0 - нейтральная, -1 - задняя, передние 1, 2, 3, 4, 5
 
         self.acceleration_force = 30.0
         self.brake_force = 1.05
+        self.engine_rpm = 0
+        self.engine_idle_rpm = 800
+        self.engine_max_rpm = 7000
 
         self.weight = 1000  # TODO: учитывать вес
+        self.gear_ratios = {
+            -1: 3.5,
+            0: 0,
+            1: 3.8,  # большие обороты
+            2: 2.2,
+            3: 1.5,
+            4: 1,
+            5: 0.8,  # маленькие обороты
+        }
 
         self.friction = 1.05  # коэффицент потери скорости (чем больше, тем больше потеря)
 
@@ -44,6 +56,7 @@ class Car(BaseSprite):
 
     def update(self, delta_time: float) -> None:
         """Обновление."""
+        self._update_engine_rpm()
         self._update_speed(delta_time)
 
         steering_angle = self.steering * self.steering_force
@@ -75,6 +88,11 @@ class Car(BaseSprite):
         без газа - уменьшается.
         """
         coef = 60
+
+        self.motion_speed *= (1 / self.friction) * (delta_time * coef)
+        if abs(self.motion_speed) < 1:
+            self.motion_speed = 0
+
         if self.is_acceleration and self.is_ignition:
             self.motion_speed += (
             self.acceleration_force
@@ -84,6 +102,26 @@ class Car(BaseSprite):
         if self.is_brake:
             self.motion_speed *= (1 / self.brake_force) * (delta_time * coef)
 
-        self.motion_speed *= (1 / self.friction) * (delta_time * coef)
-        if abs(self.motion_speed) < 1:
-            self.motion_speed = 0
+    def _update_engine_rpm(self) -> None:
+        """Обновление скорости вращения двигателя."""
+        if not self.is_ignition:
+            self.engine_rpm = 0
+            return
+
+        # Здесь везде есть зажигание
+
+        # нейтральная передача
+        if self.gear == 0:
+            if self.is_acceleration:
+                self.engine_rpm = self.engine_max_rpm  # 7000
+            else:
+                self.engine_rpm = self.engine_idle_rpm
+            return
+
+        # не нейтральная передача
+        ratio = self.gear_ratios[self.gear]
+        self.engine_rpm = self.engine_idle_rpm * ratio
+
+        # TODO: как обороты влияют на скорость?
+
+# TODO: заносы
